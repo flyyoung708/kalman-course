@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An Intuitive Introduction to Kalman Filtering</title>
+<link rel="stylesheet" href="assets/course.css">
+<style>
+@media (max-width: 640px) { .home main { padding: 32px 18px 60px; } .home h1 { font-size: 38px; } .modlist li { grid-template-columns: 40px minmax(0,1fr); } .modlist li > :last-child { grid-column: 2; justify-self: start; } }
+</style>
+</head>
+<body class="home">
+<main>
+  <div class="kicker">A course for guidance, navigation and control students</div>
+  <h1>An Intuitive Introduction to Kalman Filtering</h1>
+  <p>Ten modules that go from &ldquo;what is sensor noise?&rdquo; to a working error-state Kalman filter. Each module adds one idea, starts from something the previous module got wrong, and has a MATLAB script where you build the idea yourself.</p>
+  <p class="question" style="text-align:left; margin:22px 0; font-size:26px">&ldquo;How much should I trust this new measurement, compared with what I already believe?&rdquo;</p>
+  <p>That question runs through the whole course. The answer is always a gain <i>K</i> between 0 and 1, used the same way every time: <b>estimate = prediction + <i>K</i> &middot; (measurement &minus; prediction)</b>.</p>
+
+  <h2>Modules</h2>
+  <ul class="modlist">
+    <li><div class="num">1</div><div><b>Signals, noise and sensors</b><span class="d">A sensor reading is the truth plus random error, and that error has a describable shape.</span></div><a class="go" href="module01_signals_and_noise/slides.html">Open slides</a></li>
+    <li><div class="num">2</div><div><b>Smoothing without a model</b><span class="d">Blend each new measurement with the previous estimate using a fixed gain.</span></div><span class="soon">not online yet</span></li>
+    <li><div class="num">3</div><div><b>Adding a motion model with fixed gains</b><span class="d">Predict with kinematics, then correct with the measurement.</span></div><span class="soon">not online yet</span></li>
+    <li><div class="num">4</div><div><b>Uncertainty and the one-state Kalman filter</b><span class="d">Carry a variance with every estimate and let the variances set the gain.</span></div><span class="soon">not built yet</span></li>
+    <li><div class="num">5</div><div><b>Two states and correlation</b><span class="d">Why a position measurement can correct a velocity that is never measured.</span></div><span class="soon">not built yet</span></li>
+    <li><div class="num">6</div><div><b>Adding an accelerometer</b><span class="d">Let the accelerometer drive the prediction and the position sensor correct it.</span></div><span class="soon">not built yet</span></li>
+    <li><div class="num">7</div><div><b>The linear Kalman filter</b><span class="d">Name and organize, in matrix form, what you have already built.</span></div><span class="soon">not built yet</span></li>
+    <li><div class="num">8</div><div><b>Estimating sensor errors</b><span class="d">Anything unknown that affects the system can be made a state.</span></div><span class="soon">not built yet</span></li>
+    <li><div class="num">9</div><div><b>The error-state Kalman filter in one dimension</b><span class="d">A nominal solution, plus a filter that estimates only its small errors.</span></div><span class="soon">not built yet</span></li>
+    <li><div class="num">10</div><div><b>Capstone: a planar vehicle with heading</b><span class="d">Attitude makes the problem nonlinear, and the error-state form handles it.</span></div><span class="soon">not built yet</span></li>
+  </ul>
+
+  <h2>How each module works</h2>
+  <p><b>1. Slides.</b> Open the module&rsquo;s slides from the list above. Use the arrow keys or the on-screen buttons to move, and press <b>N</b> for instructor notes.</p>
+  <p><b>2. MATLAB.</b> Open the module&rsquo;s <code>mNN_student.m</code> and press Run. It works as it is. Fill in the TODO blocks one at a time and run again; the Command Window prints PASS or FAIL for each. The finished version is <code>mNN_solution.m</code>. Only base MATLAB is needed, no toolboxes.</p>
+  <p><b>3. Scoreboard.</b> Each module ends by adding a bar to a chart of RMS error, so you can see each technique improve on the last.</p>
+
+  <h2>Color code</h2>
+  <p>Used in every figure, widget and MATLAB plot: <span class="truth">blue is the truth</span>, <span class="meas">red is a sensor measurement</span>, <span class="est">green is our estimate</span>.</p>
+
+  <h2>Notation</h2>
+  <table class="grid">
+    <tr><th>Symbol</th><th>Meaning</th><th>First used</th></tr>
+    <tr><td>p, v, a</td><td>True position, velocity and acceleration of the sled</td><td>Module 1</td></tr>
+    <tr><td>z</td><td>A sensor measurement</td><td>Module 1</td></tr>
+    <tr><td>n</td><td>Measurement noise</td><td>Module 1</td></tr>
+    <tr><td>&sigma;, &sigma;&sup2;</td><td>Standard deviation (&ldquo;one sigma&rdquo;) and variance</td><td>Module 1</td></tr>
+    <tr><td>k</td><td>Sample index: z<sub>k</sub> is the reading at sample k</td><td>Module 1</td></tr>
+    <tr><td>x&#770;</td><td>A hat marks an estimate: p&#770; is our estimate of p</td><td>Module 2</td></tr>
+    <tr><td>K</td><td>Gain: how much of the measurement&rsquo;s disagreement we accept, from 0 to 1</td><td>Module 2</td></tr>
+    <tr><td>x&#770;<sup>&minus;</sup></td><td>A minus superscript marks a prediction, before the measurement is used</td><td>Module 3</td></tr>
+    <tr><td>P</td><td>Variance (later, covariance matrix) of our estimate</td><td>Module 4</td></tr>
+    <tr><td>R</td><td>Variance of the measurement noise</td><td>Module 4</td></tr>
+    <tr><td>Q</td><td>Variance of the process noise: how much uncertainty each prediction step adds</td><td>Module 4</td></tr>
+  </table>
+</main>
+</body>
+</html>
