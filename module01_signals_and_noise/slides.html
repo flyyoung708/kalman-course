@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 1: Signals, noise and sensors</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="deck" data-title="Module 1 · Signals, noise and sensors">
+<div id="stage">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="body">
+    <div class="kicker">An Intuitive Introduction to Kalman Filtering · Module 1 of 10</div>
+    <h1>Signals, noise<br>and sensors</h1>
+    <p class="lede">Before we can estimate anything, we need to understand what a sensor actually hands us: the truth, plus an error we can describe but never see directly.</p>
+    <p class="small">Use the arrow keys or the buttons below to move. Press <b>N</b> for instructor notes.</p>
+  </div>
+  <aside class="notes">Module 1 has no filtering in it. Its job is to make the raw material concrete: one true trajectory, one noisy sensor, and the vocabulary (random variable, normal distribution, sigma, white noise) used in every later module. Plan about 45 minutes of slides and 30 minutes for the MATLAB script.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">The whole course in one question</div>
+  <h2>Every module asks the same thing</h2>
+  <div class="body">
+    <p class="question">&ldquo;How much should I trust this new measurement, compared with what I already believe?&rdquo;</p>
+    <p class="center">The answer is always a number between 0 and 1. We will call it the <b>gain</b>, <i>K</i>.</p>
+    <div class="eq">estimate &nbsp;=&nbsp; prediction &nbsp;+&nbsp; <i>K</i> &middot; (measurement &minus; prediction)</div>
+    <div class="cols" style="flex:none; margin-top:10px; align-items:start;">
+      <div class="card"><h3>Where we start</h3><p style="margin:0">In Module 2 you choose <i>K</i> by hand and watch what happens.</p></div>
+      <div class="card"><h3>Where we finish</h3><p style="margin:0">By Module 7 the filter computes <i>K</i> itself, at every step, from how uncertain it is. That is the Kalman filter.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Say this out loud and come back to it in every module. The update line on this slide is the only equation students need to recognize today; they will not use it until Module 2. In this module we only build the two ingredients it needs: a truth to compare against and a measurement with known noise.</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">The story</div>
+  <h2>Meet the sled</h2>
+  <p class="lede">An instrumented sled runs along a straight test track. We want to know where it is, how fast it is going, and how hard it is accelerating.</p>
+  <div class="body">
+    <svg viewBox="0 0 1150 300" style="width:100%; max-height:330px">
+      <defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1b2430"/></marker>
+      <marker id="ahb" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#0072bd"/></marker></defs>
+      <rect x="30" y="205" width="1090" height="8" fill="#5d6875"/>
+      <g stroke="#5d6875" stroke-width="2">
+        <line x1="80" y1="213" x2="80" y2="230"/><line x1="280" y1="213" x2="280" y2="230"/><line x1="480" y1="213" x2="480" y2="230"/><line x1="680" y1="213" x2="680" y2="230"/><line x1="880" y1="213" x2="880" y2="230"/><line x1="1080" y1="213" x2="1080" y2="230"/>
+      </g>
+      <g font-family="Segoe UI, sans-serif" font-size="17" fill="#5d6875" text-anchor="middle">
+        <text x="80" y="252">0 m</text><text x="280" y="252">100</text><text x="480" y="252">200</text><text x="680" y="252">300</text><text x="880" y="252">400</text><text x="1080" y="252">500</text>
+      </g>
+      <!-- sled -->
+      <g transform="translate(470,0)">
+        <path d="M10,196 L190,196 Q210,196 214,180 L200,150 Q196,140 180,140 L40,140 Q20,140 14,160 Z" fill="#1b2430"/>
+        <rect x="60" y="112" width="70" height="30" rx="5" fill="#b9770e"/>
+        <rect x="24" y="196" width="50" height="9" rx="4" fill="#5d6875"/><rect x="140" y="196" width="50" height="9" rx="4" fill="#5d6875"/>
+        <line x1="95" y1="112" x2="95" y2="70" stroke="#1b2430" stroke-width="4"/><circle cx="95" cy="64" r="9" fill="#d95319"/>
+        <text x="95" y="132" font-family="Segoe UI, sans-serif" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">sensors</text>
+      </g>
+      <text x="565" y="42" font-family="Segoe UI, sans-serif" font-size="18" fill="#d95319" text-anchor="middle" font-weight="600">position sensor: &ldquo;I think we are at 251 m&rdquo;</text>
+      <line x1="80" y1="282" x2="563" y2="282" stroke="#0072bd" stroke-width="3" marker-end="url(#ahb)"/>
+      <text x="320" y="275" font-family="Segoe UI, sans-serif" font-size="18" fill="#0072bd" text-anchor="middle" font-weight="600">true position p = 248.7 m</text>
+      <line x1="720" y1="170" x2="840" y2="170" stroke="#1b2430" stroke-width="3" marker-end="url(#ah)"/>
+      <text x="780" y="158" font-family="Segoe UI, sans-serif" font-size="17" fill="#1b2430" text-anchor="middle">velocity v</text>
+    </svg>
+    <p>The color code on this picture is used in every figure of the course: <span class="truth">blue is the truth</span>, <span class="meas">red is what a sensor reports</span>, and <span class="est">green will be our estimate</span>.</p>
+  </div>
+  <aside class="notes">One vehicle, one track, the same run in Modules 1 to 9. Keeping the scenario fixed is what makes the scoreboard at the end of each module meaningful. The numbers on the picture are illustrative only. Stress the color code: students will read dozens of plots and should never have to consult a legend to know which line is the truth.</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">The run we will study all course</div>
+  <h2>The true motion</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>The sled starts <b>at rest</b>, then goes through a series of pushes, coasts and one hard brake over 60 seconds.</p>
+      <ul>
+        <li>It travels 575 m and peaks at 22 m/s.</li>
+        <li>Acceleration is the cause, velocity is its integral, and position is the integral of velocity.</li>
+        <li>The variety is deliberate. Later modules need the rest period and the changing acceleration levels.</li>
+      </ul>
+      <div class="callout">We only know these curves because this is a simulation. A real sled never tells you the truth. All it gives you is sensor readings.</div>
+    </div>
+    <figure class="tall"><img src="img/fig_truth.png" alt="True position, velocity and acceleration of the sled over 60 seconds"><figcaption>Figure from <code>m01_solution.m</code>. Dotted lines mark the phases.</figcaption></figure>
+  </div>
+  <aside class="notes">Walk through the phases against the acceleration panel, then show how each one appears in velocity (slope) and position (curvature). The trajectory comes from common/truthTrajectory.m and is integrated in closed form, so the three curves are exactly consistent. Mention that the rest period lets us average a stationary sensor today, and that the different acceleration levels are what will let Module 8 separate accelerometer bias from scale factor.</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>What the position sensor reports</h2>
+  <p class="lede">Five times a second the sensor reports a position. It is never exactly right.</p>
+  <div class="body">
+    <figure><img style="max-height:375px" src="img/fig_position_noisy.png" alt="True position and noisy sensor readings, whole run and zoom on the first ten seconds"></figure>
+    <p>Over the whole run the readings look perfect, because a few meters of error is invisible beside 575 m of travel. Zoom in and each reading misses by a different amount. <b>That scatter is what this module is about.</b></p>
+  </div>
+  <aside class="notes">Make the scale point explicitly: students will be tempted to judge a sensor from a full-scale plot. From here on we mostly look at error plots (reading minus truth) for that reason. Ask the class: the sled is parked for the first five seconds, so why do the readings move? Because the sensor is noisy, not because the sled moved.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Idea 1</div>
+  <h2>Every reading is a draw</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>Park the sled at 0 m and ask the sensor where it is. Then ask again.</p>
+      <p>You cannot predict the next reading. But take many, and a stable pattern appears: most land near the truth, a few land far away.</p>
+      <p>A quantity like this, unpredictable one at a time but with a predictable pattern, is called a <b>random variable</b>.</p>
+      <p class="small">Try it: take a few single readings first, then add a hundred at a time.</p>
+    </div>
+    <div class="widget">
+      <canvas id="cvDraws"></canvas>
+      <div class="controls">
+        <button class="btn" id="bDraw1">Take a reading</button>
+        <button class="btn" id="bDraw100">Take 100</button>
+        <button class="btn" id="bDrawReset">Start over</button>
+      </div>
+      <div class="readout" id="roDraws"></div>
+    </div>
+  </div>
+  <aside class="notes">Let students click. After 5 readings the histogram looks like nothing; after 300 the bell shape is obvious. The black curve appears once there are 30 readings. Point out that the average drifts toward 0 and the spread settles near 2 m. Those two numbers, the center and the spread, are all we will need to describe this sensor.</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Idea 1, with a name</div>
+  <h2>The normal distribution</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>The bell-shaped pattern is the <b>normal</b> (or <b>Gaussian</b>) distribution. Two numbers describe it completely:</p>
+      <ul>
+        <li>the <b>mean</b>, where it is centered. For our sensor noise that is 0.</li>
+        <li>the <b>standard deviation</b> &sigma; (&ldquo;one sigma&rdquo;), how wide it is.</li>
+      </ul>
+      <p>The rule worth memorizing: about <b>68%</b> of draws fall within &plusmn;1&sigma;, <b>95%</b> within &plusmn;2&sigma;, and <b>99.7%</b> within &plusmn;3&sigma;.</p>
+      <p class="small">Drag the slider. The curve gets wider and lower, but the area under it stays 1 and the percentages never change.</p>
+    </div>
+    <div class="widget">
+      <canvas id="cvBell"></canvas>
+      <div class="controls"><label for="slBell">one sigma &sigma;</label><input type="range" id="slBell" min="0.5" max="4" step="0.1" value="2"><output id="outBell"></output></div>
+    </div>
+  </div>
+  <aside class="notes">When a sensor data sheet says "noise 2 m (1 sigma)" this picture is what it means. The 3-sigma band comes back in Module 4 as the filter's own error bound, and from Module 7 on we judge whether a filter is healthy by whether its errors stay inside that band. Why Gaussian? Many small independent disturbances add up to something close to it (the central limit theorem), and it is the distribution that makes the mathematics of the Kalman filter exact.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Idea 1, in math</div>
+  <h2>Writing it down</h2>
+  <div class="body">
+    <p>We write &ldquo;the noise <i>n</i> is normally distributed with mean 0 and variance &sigma;&sup2;&rdquo; as</p>
+    <div class="eq" style="margin:6px 0"><math display="block"><mi>n</mi><mo>~</mo><mi mathvariant="script">N</mi><mo>(</mo><mn>0</mn><mo>,</mo><msup><mi>&sigma;</mi><mn>2</mn></msup><mo>)</mo></math></div>
+    <p style="margin:4px 0">and the height of the bell curve at an error <i>x</i> is the probability density</p>
+    <div class="eq" style="margin:6px 0 14px"><math display="block"><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>&sigma;</mi><msqrt><mrow><mn>2</mn><mi>&pi;</mi></mrow></msqrt></mrow></mfrac><mspace width="0.3em"/><msup><mi>e</mi><mrow><mo>&minus;</mo><mfrac><msup><mi>x</mi><mn>2</mn></msup><mrow><mn>2</mn><msup><mi>&sigma;</mi><mn>2</mn></msup></mrow></mfrac></mrow></msup></math></div>
+    <div class="cols" style="flex:none; align-items:start">
+      <div class="card"><h3>Standard deviation &sigma;</h3><p style="margin:0">Same units as the measurement (meters). This is the number people quote and plot.</p></div>
+      <div class="card"><h3>Variance &sigma;&sup2;</h3><p style="margin:0">Units squared (m&sup2;). This is the number the mathematics prefers, because variances of independent errors simply add.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Do not dwell on the density formula; students need to recognize it, not manipulate it, until Module 4 where we multiply two of them. Do dwell on sigma versus variance, because mixing them up is the most common bug in student filters. In MATLAB, randn draws from N(0, 1), which is why TODO 1 is a one-line scaling.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Idea 2</div>
+  <h2>Noise adds to the signal, sample by sample</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>At each sample time <i>k</i> the sensor reports</p>
+      <div class="eq" style="margin:6px 0"><math display="block"><msub><mi>z</mi><mi>k</mi></msub><mo>=</mo><msub><mi>p</mi><mi>k</mi></msub><mo>+</mo><msub><mi>n</mi><mi>k</mi></msub></math></div>
+      <p><span class="meas">measurement</span> = <span class="truth">true position</span> + a fresh noise draw.</p>
+      <p>The noise does not care what the sled is doing. It is the same size at rest as at full speed.</p>
+      <p class="small">Raise &sigma; and watch the bottom panel. Press &ldquo;New draw&rdquo;: the truth stays put, the noise changes completely.</p>
+    </div>
+    <div class="widget">
+      <canvas id="cvAdd"></canvas>
+      <div class="controls"><label for="slAdd">noise &sigma;</label><input type="range" id="slAdd" min="0" max="6" step="0.1" value="2"><output id="outAdd"></output><button class="btn" id="bAdd">New draw</button></div>
+    </div>
+  </div>
+  <aside class="notes">The notation z for a measurement is standard in estimation and we keep it all course. "Additive" is an assumption: it says the error does not scale with the signal. Scale-factor error, which arrives with the accelerometer in Module 6, is exactly the kind of error that breaks this assumption. The signal in this widget is just an illustrative curve, not the sled trajectory.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Idea 2, the fine print</div>
+  <h2>What &ldquo;white&rdquo; noise means</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>Noise is <b>white</b> when each sample is independent of every other sample. Knowing this reading&rsquo;s error tells you nothing about the next one.</p>
+      <p>Both traces on the right have the same &sigma;. The lower one is not white: its errors linger, so it wanders.</p>
+      <div class="callout">Why it matters: averaging beats white noise quickly. It beats lingering errors slowly, and a constant error not at all.</div>
+      <p class="small">Until Module 6, our position sensor has white Gaussian noise and nothing else.</p>
+    </div>
+    <div class="widget"><canvas id="cvWhite"></canvas></div>
+  </div>
+  <aside class="notes">The name comes from light: white light contains all frequencies equally, and so does white noise. The Kalman filter assumes its noises are white. When a real error is not white (a bias, a slow drift) the fix is not a different filter but a bigger state: we model the lingering part and estimate it. That is Module 8.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Where the sensors live</div>
+  <h2>Strapdown navigation, part 1</h2>
+  <div class="cols">
+    <div>
+      <p>In a <b>strapdown</b> system the sensors are bolted directly to the vehicle. They feel what the vehicle feels.</p>
+      <ul>
+        <li>An <b>inertial measurement unit</b> (IMU) holds accelerometers and gyroscopes. It needs no outside signal and reports hundreds of times a second.</li>
+        <li><b>Aiding sensors</b>, such as a satellite (GNSS) receiver, report position or velocity directly, but slowly and with noise.</li>
+      </ul>
+      <p>Our sled is the one-dimensional version: later, one accelerometer along the track; for now, one position sensor.</p>
+    </div>
+    <svg viewBox="0 0 520 360" style="width:100%">
+      <rect x="40" y="150" width="440" height="120" rx="16" fill="#1b2430"/>
+      <text x="260" y="300" font-family="Segoe UI, sans-serif" font-size="17" fill="#5d6875" text-anchor="middle">vehicle body</text>
+      <rect x="90" y="175" width="150" height="70" rx="8" fill="#b9770e"/>
+      <text x="165" y="205" font-family="Segoe UI, sans-serif" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">IMU</text>
+      <text x="165" y="228" font-family="Segoe UI, sans-serif" font-size="13" fill="#fff" text-anchor="middle">accelerometers + gyros</text>
+      <rect x="300" y="175" width="130" height="70" rx="8" fill="#d95319"/>
+      <text x="365" y="205" font-family="Segoe UI, sans-serif" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">GNSS</text>
+      <text x="365" y="228" font-family="Segoe UI, sans-serif" font-size="13" fill="#fff" text-anchor="middle">position fixes</text>
+      <line x1="365" y1="175" x2="365" y2="95" stroke="#d95319" stroke-width="4"/>
+      <path d="M335,80 Q365,50 395,80" fill="none" stroke="#d95319" stroke-width="3"/><path d="M320,66 Q365,22 410,66" fill="none" stroke="#d95319" stroke-width="3"/>
+      <text x="165" y="130" font-family="Segoe UI, sans-serif" font-size="15" fill="#1b2430" text-anchor="middle">fast, smooth, self-contained</text>
+      <text x="165" y="110" font-family="Segoe UI, sans-serif" font-size="15" fill="#1b2430" text-anchor="middle" font-weight="700">100+ readings per second</text>
+      <text x="150" y="40" font-family="Segoe UI, sans-serif" font-size="15" fill="#1b2430" text-anchor="middle" font-weight="700">a few readings per second</text>
+      <text x="150" y="60" font-family="Segoe UI, sans-serif" font-size="15" fill="#1b2430" text-anchor="middle">noisy, but does not drift</text>
+      <line x1="230" y1="50" x2="318" y2="62" stroke="#5d6875" stroke-width="1.5"/>
+    </svg>
+  </div>
+  <aside class="notes">"Strapdown" contrasts with older gimballed platforms that kept the sensors level mechanically. The term matters in three dimensions, where a strapped-down accelerometer measures in the rotating body frame and its output must be rotated before use. Our 1-D sled avoids that until the capstone in Module 10.</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Where the sensors live</div>
+  <h2>Strapdown navigation, part 2</h2>
+  <p class="lede">An accelerometer does not measure position. Position comes from integrating acceleration twice.</p>
+  <div class="body">
+    <svg viewBox="0 0 1150 210" style="width:100%; max-height:150px">
+      <defs><marker id="ah2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1b2430"/></marker></defs>
+      <g font-family="Segoe UI, sans-serif" text-anchor="middle">
+        <rect x="20" y="60" width="200" height="90" rx="10" fill="#b9770e"/><text x="120" y="100" font-size="20" fill="#fff" font-weight="700">accelerometer</text><text x="120" y="126" font-size="15" fill="#fff">measured acceleration</text>
+        <rect x="320" y="60" width="130" height="90" rx="10" fill="#fff" stroke="#1b2430" stroke-width="2"/><text x="385" y="118" font-size="40" fill="#1b2430">&int;</text>
+        <rect x="550" y="60" width="160" height="90" rx="10" fill="#fff" stroke="#1b2430" stroke-width="2"/><text x="630" y="112" font-size="20" fill="#1b2430" font-weight="700">velocity</text>
+        <rect x="810" y="60" width="130" height="90" rx="10" fill="#fff" stroke="#1b2430" stroke-width="2"/><text x="875" y="118" font-size="40" fill="#1b2430">&int;</text>
+        <rect x="1000" y="60" width="140" height="90" rx="10" fill="#1b2430"/><text x="1070" y="112" font-size="20" fill="#fff" font-weight="700">position</text>
+        <text x="270" y="50" font-size="15" fill="#d95319" font-weight="600">small error in</text>
+        <text x="760" y="50" font-size="15" fill="#d95319" font-weight="600">error grows with time</text>
+        <text x="1070" y="185" font-size="15" fill="#d95319" font-weight="600">error grows faster still</text>
+      </g>
+      <g stroke="#1b2430" stroke-width="3" marker-end="url(#ah2)"><line x1="220" y1="105" x2="316" y2="105"/><line x1="450" y1="105" x2="546" y2="105"/><line x1="710" y1="105" x2="806" y2="105"/><line x1="940" y1="105" x2="996" y2="105"/></g>
+    </svg>
+    <div class="cols" style="flex:none; align-items:start">
+      <div class="card"><h3>The catch</h3><p style="margin:0">Integration never forgets. Every small sensor error is added in and carried forward, so an inertial solution on its own slowly drifts away from the truth.</p></div>
+      <div class="card"><h3>The plan</h3><p style="margin:0">Use the fast inertial sensors to follow the motion and the slow position sensor to pull the drift back. Deciding how hard to pull is the Kalman filter&rsquo;s job.</p></div>
+    </div>
+  </div>
+  <aside class="notes">This is a preview; students do not integrate anything until Module 6, where they will see the drift for themselves (a constant accelerometer bias gives a position error growing with time squared). The point today is only to explain why a navigation system carries two very different kinds of sensor and why their errors need to be understood before they can be combined.</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">A field guide</div>
+  <h2>Common navigation sensors</h2>
+  <div class="body">
+    <table class="grid">
+      <tr><th>Sensor</th><th>Measures</th><th>Typical rate</th><th>Main weaknesses</th></tr>
+      <tr><td>Accelerometer</td><td>Specific force along its axis (acceleration, plus the reaction to gravity)</td><td>100 to 1000 Hz</td><td>Bias, scale factor, noise. Errors grow when integrated.</td></tr>
+      <tr><td>Gyroscope</td><td>Rotation rate about its axis</td><td>100 to 1000 Hz</td><td>Bias and its slow drift, scale factor, noise. Heading error grows with time.</td></tr>
+      <tr><td>GNSS receiver</td><td>Position and velocity from satellite signals</td><td>1 to 10 Hz</td><td>Meter-level noise, dropouts, reflections off buildings, delay.</td></tr>
+      <tr><td>Barometer</td><td>Air pressure, converted to altitude</td><td>10 to 50 Hz</td><td>Slow drift with weather, sensitivity to airflow.</td></tr>
+      <tr><td>Magnetometer</td><td>Direction of the local magnetic field (heading)</td><td>10 to 100 Hz</td><td>Disturbed by nearby iron and electric currents.</td></tr>
+      <tr><td>Odometer / wheel encoder</td><td>Distance traveled or wheel speed</td><td>10 to 100 Hz</td><td>Wheel slip, tire-size (scale) error, quantization.</td></tr>
+    </table>
+    <p class="small" style="margin-top:12px">Rates and error sizes vary enormously with the grade of the device. The pattern to notice: sensors that are fast and smooth tend to drift, and sensors that do not drift tend to be slow and noisy.</p>
+  </div>
+  <aside class="notes">Our position sensor is modeled on a GNSS receiver: 5 Hz, 2 m one-sigma. Standalone GNSS position error is typically a few meters, so this is realistic. The accelerometer we add in Module 6 has deliberately exaggerated errors (0.1 m/s² bias, 2 percent scale factor) so that students can see the effects; a navigation-grade accelerometer is orders of magnitude better than that, and a phone-grade one is in the same rough region. Note the "specific force" wording: an accelerometer at rest on a table reads +1 g upward. On our horizontal track this does not matter, and we return to it in Module 10.</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">A field guide</div>
+  <h2>How sensors go wrong</h2>
+  <p class="lede"><span class="truth">Blue</span> is the true signal, <span class="meas">red</span> is what the sensor reports.</p>
+  <div class="body">
+    <div class="gallery" id="gallery">
+      <div class="cell"><b>White noise</b><span>A fresh random error on every sample.</span><canvas data-kind="white"></canvas></div>
+      <div class="cell"><b>Bias</b><span>A constant offset.</span><canvas data-kind="bias"></canvas></div>
+      <div class="cell"><b>Bias drift</b><span>An offset that wanders slowly.</span><canvas data-kind="drift"></canvas></div>
+      <div class="cell"><b>Scale factor</b><span>Reads a fixed percentage too high or low.</span><canvas data-kind="scale"></canvas></div>
+      <div class="cell"><b>Misalignment</b><span>Tilted mounting: loses some signal, picks up another axis.</span><canvas data-kind="misalign"></canvas></div>
+      <div class="cell"><b>Quantization</b><span>Output only moves in steps.</span><canvas data-kind="quant"></canvas></div>
+      <div class="cell"><b>Latency</b><span>The right answer, late.</span><canvas data-kind="latency"></canvas></div>
+      <div class="cell"><b>Dropouts</b><span>No answer at all for a while.</span><canvas data-kind="dropout"></canvas></div>
+    </div>
+    <div class="callout" style="margin-top:14px">This course starts with <b>white noise only</b>. Bias and scale factor join in Module 6, and estimating them is where the course ends up.</div>
+  </div>
+  <aside class="notes">Ask which of these averaging could fix. Only white noise; averaging a biased sensor gives a very precise wrong answer. That question separates errors we can filter out from errors we must model, which is the reason the course eventually adds bias and scale factor to the state vector. All eight panels are illustrative sketches with exaggerated sizes.</aside>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Worked example</div>
+  <h2>Reading one measurement</h2>
+  <div class="cols">
+    <div>
+      <p>Our position sensor has white Gaussian noise with <b>&sigma; = 2 m</b>. It reports</p>
+      <div class="eq" style="margin:4px 0"><span class="meas">z = 103.1 m</span></div>
+      <p>What do we know about the true position?</p>
+      <ul>
+        <li>The most likely value is 103.1 m itself.</li>
+        <li>68% of the time the truth is within &plusmn;2 m: 101.1 to 105.1 m.</li>
+        <li>95% of the time within &plusmn;4 m: 99.1 to 107.1 m.</li>
+        <li>Almost always (99.7%) within &plusmn;6 m: 97.1 to 109.1 m.</li>
+      </ul>
+    </div>
+    <div>
+      <figure><img src="img/fig_error_time.png" alt="Sensor error over the run with one and three sigma lines"><figcaption>All 301 errors of our run. 70% lie inside &plusmn;1&sigma; and 100% inside &plusmn;3&sigma;. The largest is 5.5 m.</figcaption></figure>
+    </div>
+  </div>
+  <aside class="notes">This is the mental move the whole course depends on: a measurement is not a number, it is a number with a width. The counts in the caption come from the actual simulated run (fixed seed), so they are close to 68 and 99.7 but not exactly equal; with about 300 samples that is expected, and it is worth saying so.</aside>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">A first taste of estimation</div>
+  <h2>While the sled sits still, average</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>For the first 5 seconds the sled is parked at 0 m. The sensor gives us 25 readings of the same position.</p>
+      <p>One reading is off by about 2 m. But the errors are independent, so highs and lows tend to cancel. The <span class="est">average</span> closes in on the truth.</p>
+      <p>In our run the average of all 25 readings is <b>&minus;0.12 m</b>, against a truth of 0.</p>
+    </div>
+    <figure><img src="img/anim_running_average.gif" alt="Animation: the running average of the rest readings converges toward zero inside a narrowing band"><figcaption>Animation from MATLAB. The shaded band is the expected one-sigma error of the average.</figcaption></figure>
+  </div>
+  <aside class="notes">This is the students' first estimator. Notice with them that the running average moves a lot on the first few readings and hardly at all by the end: each new reading is trusted less as confidence builds. Written as an update, the running average is: new average = old average + (1/k) × (reading − old average). That is our recurring update with a gain of 1/k. Do not derive it now; Module 2 opens with it.</aside>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">A first taste of estimation</div>
+  <h2>How much does averaging help?</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>Averaging <i>N</i> independent readings, each with noise &sigma;, gives an estimate with noise</p>
+      <div class="eq" style="margin:6px 0"><math display="block"><msub><mi>&sigma;</mi><mi>avg</mi></msub><mo>=</mo><mfrac><mi>&sigma;</mi><msqrt><mi>N</mi></msqrt></mfrac></math></div>
+      <p><b>Why:</b> variances of independent errors add, so the sum of <i>N</i> readings has variance <i>N</i>&sigma;&sup2;. Dividing by <i>N</i> divides the variance by <i>N</i>&sup2;, leaving &sigma;&sup2;/<i>N</i>.</p>
+      <p>For us: 2 m / &radic;25 = <b>0.40 m</b>. Repeating the experiment 2000 times in MATLAB gave 0.42 m.</p>
+      <p class="small">Diminishing returns: to halve the error you need four times the readings.</p>
+    </div>
+    <div class="widget">
+      <canvas id="cvAvg"></canvas>
+      <div class="controls"><label for="slAvg">readings averaged</label><input type="range" id="slAvg" min="1" max="100" step="1" value="25"><output id="outAvg"></output></div>
+    </div>
+  </div>
+  <aside class="notes">The square-root law is the first quantitative result of the course and the scoreboard depends on it. "Variances add" is the same fact that will make uncertainty grow during the Kalman prediction step in Module 4. The MATLAB "One reading vs average" tab shows the same two bell curves as histograms from 2000 repeated experiments.</aside>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Your turn</div>
+  <h2>In MATLAB: build the sensor yourself</h2>
+  <div class="cols">
+    <div>
+      <p>Open <code>m01_student.m</code> and press Run. It works as it is, with a perfect sensor. Then fill in three short blocks:</p>
+      <ol>
+        <li><b>TODO 1.</b> Write the noise generator: <i>n</i> draws with standard deviation &sigma;.</li>
+        <li><b>TODO 2.</b> Make the sensor readings: truth plus noise.</li>
+        <li><b>TODO 3.</b> Estimate the parked position from the rest readings, and predict how good that estimate should be.</li>
+      </ol>
+      <p>Run again after each one. The Command Window prints PASS or FAIL for each TODO.</p>
+    </div>
+    <div>
+<pre><span class="c">%% TODO 1 (student): write the noise generator</span>
+<span class="c">% Goal:  makeNoise(sigma, n) returns an n-by-1</span>
+<span class="c">%        column of white Gaussian noise with</span>
+<span class="c">%        mean 0 and standard deviation sigma.</span>
+<span class="c">% Hint:  randn(n, 1) returns n samples with</span>
+<span class="c">%        standard deviation 1.</span>
+<span class="c">% >>> YOUR CODE STARTS HERE</span>
+makeNoise = @(sigma, n) zeros(n, 1);
+<span class="c">% <<< YOUR CODE ENDS HERE</span></pre>
+      <table class="grid" style="font-size:16px">
+        <tr><td>Kinematics</td><td>Position, velocity, acceleration: truth and sensor</td></tr>
+        <tr><td>Errors</td><td>Error over time, and its histogram</td></tr>
+        <tr><td>Averaging at rest</td><td>Running average; one reading vs the average</td></tr>
+        <tr><td>Playground</td><td>Slide the noise &sigma; and watch everything change</td></tr>
+        <tr><td>Scoreboard</td><td>The course-long error chart</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">The student script is generated from the solution by tools/make_student.m, so the two are identical apart from the lines between the YOUR CODE markers. Each TODO is one or two lines. Encourage students to use the Playground once TODO 1 passes: at sigma 0 the sensor is perfect, at 10 m the first push is barely recognizable. The solution is m01_solution.m.</aside>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Results</div>
+  <h2>What you should see</h2>
+  <div class="cols wide-left">
+    <figure><img src="img/anim_noise_builds.gif" alt="Animation: errors arriving over time on the left while their histogram fills in on the right"><figcaption>As readings arrive, their errors fill in the bell curve.</figcaption></figure>
+    <div>
+      <figure><img src="img/fig_histogram.png" alt="Histogram of the sensor errors with the normal curve" style="max-height:250px"></figure>
+      <ul>
+        <li>Requested &sigma;: 2.00 m. Sample standard deviation of this run: <b>1.91 m</b>.</li>
+        <li>RMS error of this run: <b>1.91 m</b>.</li>
+      </ul>
+      <p class="small">They differ slightly from 2.00 because 301 samples is a finite sample. That is expected, not a bug.</p>
+    </div>
+  </div>
+  <aside class="notes">RMS error is the square root of the mean squared difference from truth. For a zero-mean error it is essentially the standard deviation, which is why the raw sensor scores about 2 m. If a student's histogram is flat rather than bell-shaped they used rand instead of randn; the self-check catches this.</aside>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">The scoreboard</div>
+  <h2>Our starting point: 2.00 m</h2>
+  <div class="cols">
+    <figure><img src="img/fig_scoreboard.png" alt="Scoreboard bar chart with one bar for the raw sensor"></figure>
+    <div>
+      <p>Every module ends by adding a bar to this chart: the <b>RMS position error</b> of the best technique we have so far, on this same run.</p>
+      <p>Bar one is doing nothing at all, just believing the sensor. Averaged over 100 different noise draws it scores <b>2.00 m</b>, which is the sensor&rsquo;s &sigma;, as it should be.</p>
+      <div class="callout">Everything from here on is an attempt to get below this bar while the sled is moving.</div>
+    </div>
+  </div>
+  <aside class="notes">The scoreboard uses the average over 100 noise realizations so that it does not depend on one lucky seed. From Module 3 a second chart tracks velocity error. From Module 6 the chart marks where the accelerometer is added, because later methods have more information, not only better mathematics.</aside>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Check your understanding</div>
+  <h2>Three questions</h2>
+  <div class="body">
+    <details class="check"><summary>1. A sensor has &sigma; = 2 m. Roughly how often will a reading be more than 4 m from the truth?</summary><p>About 5% of the time, or one reading in twenty. 4 m is 2&sigma;, and about 95% of draws fall within &plusmn;2&sigma;. At 5 Hz that is roughly one such reading every four seconds.</p></details>
+    <details class="check"><summary>2. You average 25 readings of the parked sled and get an error of about 0.4 m. How many readings would you need for 0.1 m?</summary><p>400. The error falls with the square root of the number of readings, so a 4&times; improvement costs 16&times; the readings. At 5 Hz that is 80 seconds of sitting still.</p></details>
+    <details class="check"><summary>3. Your position sensor reads 1.5 m too high on every sample. Will averaging more readings fix it?</summary><p>No. Averaging only cancels errors that are independent from sample to sample. A constant offset (a bias) is in every reading, so it is in the average too. You would get a very steady, very confident, wrong answer.</p></details>
+  </div>
+  <aside class="notes">Question 3 is the important one. It plants the distinction between errors a filter can average away and errors that have to be modeled and estimated, which becomes the subject of Modules 8 and 9.</aside>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">What still goes wrong</div>
+  <h2>The sled does not stay parked</h2>
+  <div class="body">
+    <figure><img src="img/fig_average_fails.png" alt="Averaging the latest 25 readings while the sled moves lags far behind the truth" style="max-height:255px"></figure>
+    <div class="cols" style="flex:none; align-items:start; margin-top:10px">
+      <p style="margin:0; font-size:19px">Averaging the latest 25 readings was a great idea at rest. Once the sled moves, those readings are of 25 <i>different</i> positions. The <span class="est">average</span> lags behind by up to <b>54 m</b>, and its RMS error over the run is <b>29.5 m</b>: far worse than the raw sensor&rsquo;s 2.00 m.</p>
+      <div class="callout" style="margin:0; font-size:19px"><b>Next, Module 2:</b> can we smooth the noise without falling behind? We will blend each new reading into the old estimate with a gain we choose, and meet the trade-off that the rest of the course is about.</div>
+    </div>
+  </div>
+  <aside class="notes">End on the failure. The same operation that cut the error by a factor of five at rest makes things many times worse in motion, because it treats old readings as if they described the present. Smoothing and responsiveness pull in opposite directions; Module 2 lets students feel that trade-off with a single tuning knob, and Module 3 escapes it by predicting the motion.</aside>
+</section>
+
+</div>
+<script src="../assets/slides.js"></script>
+<script src="../assets/widgets.js"></script>
+<script>
+// Widgets are drawn when their slide first becomes visible, because a hidden canvas has no size.
+const $ = id => document.getElementById(id);
+const built = new Set();
+const widgets = {
+  cvDraws: () => KF.draws($('cvDraws'), $('bDraw1'), $('bDraw100'), $('bDrawReset'), $('roDraws'), 2),
+  cvBell:  () => KF.bell($('cvBell'), $('slBell'), $('outBell')),
+  cvAdd:   () => KF.addNoise($('cvAdd'), $('slAdd'), $('outAdd'), $('bAdd')),
+  cvWhite: () => KF.whiteVsCorrelated($('cvWhite')),
+  gallery: () => KF.errorGallery($('gallery')),
+  cvAvg:   () => KF.averaging($('cvAvg'), $('slAvg'), $('outAvg'), 2)
+};
+function buildVisible(slide) {
+  Object.keys(widgets).forEach(id => { if (!built.has(id) && slide.contains($(id))) { widgets[id](); built.add(id); } });
+}
+document.addEventListener('slidechange', e => buildVisible(e.detail.slide));
+buildVisible(document.querySelector('.slide.active'));
+</script>
+</body>
+</html>
